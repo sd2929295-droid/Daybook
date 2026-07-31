@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daybook — Your Daily Rhythm</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#12182B;
+    --surface:#1B2340;
+    --surface-2:#232D52;
+    --accent-gold:#C9A24B;
+    --accent-gold-soft:rgba(201,162,75,0.16);
+    --accent-sage:#6E9A82;
+    --accent-sage-soft:rgba(110,154,130,0.16);
+    --text:#EDE7D9;
+    --text-muted:#8B93B0;
+    --border:rgba(237,231,217,0.12);
+    --danger:#C97B6C;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:
+      radial-gradient(circle at 15% 0%, rgba(201,162,75,0.08), transparent 40%),
+      radial-gradient(circle at 85% 100%, rgba(110,154,130,0.06), transparent 45%),
+      var(--bg);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{background:var(--accent-gold-soft);}
+  a{color:inherit;}
+
+  /* ---------- Header ---------- */
+  header.top{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:28px clamp(20px,5vw,56px) 18px;
+    border-bottom:1px solid var(--border);
+  }
+  .brand{display:flex;align-items:baseline;gap:10px;}
+  .brand-mark{
+    font-family:'Fraunces',serif;font-style:italic;font-weight:500;
+    font-size:26px;color:var(--accent-gold);
+  }
+  .brand-sub{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-muted);}
+  nav.tabs{display:flex;gap:4px;background:var(--surface);padding:4px;border-radius:10px;border:1px solid var(--border);}
+  nav.tabs button{
+    appearance:none;border:none;background:transparent;color:var(--text-muted);
+    font-family:'Inter',sans-serif;font-size:13.5px;font-weight:600;
+    padding:9px 16px;border-radius:7px;cursor:pointer;transition:all .18s ease;
+  }
+  nav.tabs button.active{background:var(--accent-gold);color:#1C1508;}
+  nav.tabs button:not(.active):hover{color:var(--text);background:var(--surface-2);}
+
+  main{padding:36px clamp(20px,5vw,56px) 80px;max-width:1080px;margin:0 auto;}
+  .view{display:none;animation:fade .35s ease;}
+  .view.active{display:block;}
+  @keyframes fade{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+
+  .greeting{font-family:'Fraunces',serif;font-weight:400;font-size:clamp(26px,4vw,38px);margin:0 0 4px;}
+  .greeting em{color:var(--accent-gold);font-style:italic;}
+  .date-line{color:var(--text-muted);font-size:14px;margin:0 0 32px;font-family:'JetBrains Mono',monospace;}
+
+  /* ---------- Verse card ---------- */
+  .verse-card{
+    background:linear-gradient(135deg,var(--surface),var(--surface-2));
+    border:1px solid var(--border);border-radius:16px;
+    padding:26px 30px;margin-bottom:36px;position:relative;overflow:hidden;
+  }
+  .verse-card::before{
+    content:"“";position:absolute;top:-18px;left:14px;font-family:'Fraunces',serif;
+    font-size:120px;color:var(--accent-gold);opacity:.12;
+  }
+  .verse-text{font-family:'Fraunces',serif;font-style:italic;font-size:19px;line-height:1.5;position:relative;margin:0 0 10px;}
+  .verse-ref{color:var(--accent-gold);font-size:13px;font-weight:600;letter-spacing:.04em;}
+
+  /* ---------- Timeline (signature element) ---------- */
+  .timeline{position:relative;margin-left:10px;padding-left:34px;}
+  .timeline::before{
+    content:"";position:absolute;left:5px;top:6px;bottom:6px;width:2px;
+    background:linear-gradient(var(--accent-gold-soft),var(--accent-sage-soft));
+  }
+  .t-item{position:relative;padding-bottom:26px;}
+  .t-item:last-child{padding-bottom:0;}
+  .t-dot{
+    position:absolute;left:-34px;top:2px;width:12px;height:12px;border-radius:50%;
+    background:var(--bg);border:2px solid var(--accent-gold);
+  }
+  .t-item.done .t-dot{background:var(--accent-sage);border-color:var(--accent-sage);}
+  .t-item.prayer .t-dot{border-color:var(--accent-sage);}
+  .t-time{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text-muted);}
+  .t-label{font-size:15px;font-weight:600;margin-top:2px;}
+  .t-kind{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--accent-gold);margin-left:8px;}
+  .t-item.prayer .t-kind{color:var(--accent-sage);}
+  .t-empty{color:var(--text-muted);font-size:14px;padding:20px 0;}
+
+  /* ---------- Section cards ---------- */
+  .section-head{display:flex;align-items:center;justify-content:space-between;margin:44px 0 16px;}
+  .section-head h2{font-family:'Fraunces',serif;font-weight:400;font-size:22px;margin:0;}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px 22px;margin-bottom:14px;}
+  .card-row{display:flex;align-items:center;justify-content:space-between;gap:14px;}
+  .item-title{font-weight:600;font-size:15px;}
+  .item-meta{font-size:12.5px;color:var(--text-muted);margin-top:3px;font-family:'JetBrains Mono',monospace;}
+  .pill{font-size:11px;padding:3px 9px;border-radius:99px;border:1px solid var(--border);color:var(--text-muted);}
+  .pill.high{color:var(--danger);border-color:var(--danger);}
+  .pill.med{color:var(--accent-gold);border-color:var(--accent-gold);}
+  .pill.low{color:var(--accent-sage);border-color:var(--accent-sage);}
+  .icon-btn{
+    background:none;border:1px solid var(--border);color:var(--text-muted);
+    width:30px;height:30px;border-radius:8px;cursor:pointer;font-size:14px;
+    display:flex;align-items:center;justify-content:center;transition:all .15s;
+  }
+  .icon-btn:hover{border-color:var(--danger);color:var(--danger);}
+  .check{
+    width:22px;height:22px;border-radius:6px;border:2px solid var(--accent-sage);
+    display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;
+    color:transparent;font-size:13px;transition:all .15s;
+  }
+  .check.on{background:var(--accent-sage);color:var(--bg);}
+
+  /* ---------- Forms ---------- */
+  .form-card{background:var(--surface-2);border:1px solid var(--border);border-radius:14px;padding:20px 22px;margin-bottom:24px;}
+  .form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:12px;}
+  label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted);margin-bottom:6px;}
+  input,select{
+    width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);
+    padding:10px 12px;border-radius:8px;font-family:'Inter',sans-serif;font-size:14px;
+  }
+  input:focus,select:focus{outline:2px solid var(--accent-gold);outline-offset:1px;border-color:transparent;}
+  .btn{
+    background:var(--accent-gold);color:#1C1508;border:none;font-weight:700;font-size:14px;
+    padding:11px 20px;border-radius:8px;cursor:pointer;transition:transform .12s;
+  }
+  .btn:hover{transform:translateY(-1px);}
+  .btn.ghost{background:transparent;border:1px solid var(--accent-sage);color:var(--accent-sage);}
+  .days-row{display:flex;gap:6px;margin-top:6px;}
+  .day-chip{
+    width:34px;height:34px;border-radius:50%;border:1px solid var(--border);background:var(--bg);
+    color:var(--text-muted);font-size:12px;display:flex;align-items:center;justify-content:center;
+    cursor:pointer;user-select:none;
+  }
+  .day-chip.on{background:var(--accent-gold);border-color:var(--accent-gold);color:#1C1508;font-weight:700;}
+
+  .empty-state{color:var(--text-muted);font-size:14px;padding:26px 0;text-align:center;border:1px dashed var(--border);border-radius:12px;}
+
+  /* Pomodoro */
+  .timer-box{display:flex;align-items:center;gap:24px;flex-wrap:wrap;}
+  .timer-display{font-family:'JetBrains Mono',monospace;font-size:44px;font-weight:500;color:var(--accent-gold);}
+  .streak{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px;}
+  .streak-day{width:26px;height:26px;border-radius:6px;background:var(--surface-2);border:1px solid var(--border);font-size:10px;display:flex;align-items:center;justify-content:center;color:var(--text-muted);}
+  .streak-day.on{background:var(--accent-sage);color:var(--bg);border-color:var(--accent-sage);font-weight:700;}
+
+  footer{text-align:center;color:var(--text-muted);font-size:12px;padding:30px 0 10px;}
+
+  @media (max-width:640px){
+    header.top{flex-direction:column;align-items:flex-start;gap:14px;}
+    nav.tabs{width:100%;overflow-x:auto;}
+  }
+  @media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important;}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <span class="brand-mark">Daybook</span>
+    <span class="brand-sub">a book of hours</span>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button data-view="today" class="active">Today</button>
+    <button data-view="alarms">Alarms</button>
+    <button data-view="study">Study</button>
+    <button data-view="devotion">Devotion</button>
+  </nav>
+</header>
+
+<main>
+
+  <!-- ===================== TODAY ===================== -->
+  <section class="view active" id="view-today">
+    <h1 class="greeting" id="greeting">Good morning<em>.</em></h1>
+    <p class="date-line" id="dateLine"></p>
+
+    <div class="verse-card">
+      <p class="verse-text" id="verseText">"Trust in the Lord with all your heart, and lean not on your own understanding."</p>
+      <div class="verse-ref" id="verseRef">PROVERBS 3:5</div>
+    </div>
+
+    <div class="section-head"><h2>Rhythm of the day</h2></div>
+    <div class="timeline" id="timeline"></div>
+  </section>
+
+  <!-- ===================== ALARMS ===================== -->
+  <section class="view" id="view-alarms">
+    <div class="section-head"><h2>Alarms &amp; reminders</h2></div>
+
+    <div class="form-card">
+      <div class="form-grid">
+        <div><label>Label</label><input id="alarmLabel" placeholder="Wake up, take meds…"></div>
+        <div><label>Time</label><input id="alarmTime" type="time"></div>
+        <div><label>Type</label>
+          <select id="alarmType"><option value="alarm">Alarm (sound)</option><option value="reminder">Reminder (notification)</option></select>
+        </div>
+      </div>
+      <label>Repeat on</label>
+      <div class="days-row" id="alarmDays">
+        <div class="day-chip" data-d="0">S</div><div class="day-chip" data-d="1">M</div>
+        <div class="day-chip" data-d="2">T</div><div class="day-chip" data-d="3">W</div>
+        <div class="day-chip" data-d="4">T</div><div class="day-chip" data-d="5">F</div>
+        <div class="day-chip" data-d="6">S</div>
+      </div>
+      <div style="margin-top:14px;"><button class="btn" onclick="addAlarm()">Add</button></div>
+    </div>
+
+    <div id="alarmList"></div>
+  </section>
+
+  <!-- ===================== STUDY ===================== -->
+  <section class="view" id="view-study">
+    <div class="section-head"><h2>Focus timer</h2></div>
+    <div class="card timer-box">
+      <div class="timer-display" id="timerDisplay">25:00</div>
+      <div style="display:flex;gap:10px;">
+        <button class="btn" id="timerToggle" onclick="toggleTimer()">Start</button>
+        <button class="btn ghost" onclick="resetTimer()">Reset</button>
+      </div>
+      <div>
+        <label style="margin-bottom:0;">Minutes</label>
+        <input type="number" id="timerMinutes" value="25" min="5" max="120" style="width:80px;" onchange="setTimerMinutes()">
+      </div>
+    </div>
+
+    <div class="section-head"><h2>Assignments &amp; tasks</h2></div>
+    <div class="form-card">
+      <div class="form-grid">
+        <div><label>Task</label><input id="taskTitle" placeholder="Read chapter 4, essay draft…"></div>
+        <div><label>Subject</label><input id="taskSubject" placeholder="History"></div>
+        <div><label>Due date</label><input id="taskDue" type="date"></div>
+        <div><label>Priority</label>
+          <select id="taskPriority"><option value="low">Low</option><option value="med" selected>Medium</option><option value="high">High</option></select>
+        </div>
+      </div>
+      <button class="btn" onclick="addTask()">Add task</button>
+    </div>
+    <div id="taskList"></div>
+  </section>
+
+  <!-- ===================== DEVOTION ===================== -->
+  <section class="view" id="view-devotion">
+    <div class="section-head"><h2>Prayer times</h2></div>
+    <div class="card">
+      <p style="color:var(--text-muted);font-size:13.5px;margin-top:0;">Set the three anchor points of your day. You'll get a browser reminder at each.</p>
+      <div class="form-grid" style="grid-template-columns:repeat(3,1fr);">
+        <div><label>Morning</label><input id="prayerMorning" type="time" value="06:30"></div>
+        <div><label>Midday</label><input id="prayerMidday" type="time" value="12:30"></div>
+        <div><label>Evening</label><input id="prayerEvening" type="time" value="21:00"></div>
+      </div>
+      <button class="btn" onclick="savePrayerTimes()">Save times</button>
+    </div>
+
+    <div class="section-head"><h2>Reading plan</h2></div>
+    <div class="form-card">
+      <div class="form-grid">
+        <div style="grid-column:span 2;"><label>Reading</label><input id="readingRef" placeholder="e.g. Psalm 23, John 1:1-18"></div>
+      </div>
+      <button class="btn" onclick="addReading()">Add to plan</button>
+    </div>
+    <div id="readingList"></div>
+
+    <div class="section-head"><h2>Reading streak</h2></div>
+    <div class="card">
+      <p style="color:var(--text-muted);font-size:13.5px;margin:0 0 4px;">Tap today once you've spent time in the Word.</p>
+      <div class="streak" id="streakRow"></div>
+    </div>
+  </section>
+
+</main>
+
+<footer>Daybook · everything below is stored only in your browser, on your device.</footer>
+
+<script>
+/* ---------------- Storage helpers ---------------- */
+const store = {
+  get(k, fallback){ try{ const v = localStorage.getItem('daybook_'+k); return v ? JSON.parse(v) : fallback; }catch(e){ return fallback; } },
+  set(k, v){ localStorage.setItem('daybook_'+k, JSON.stringify(v)); }
+};
+const todayKey = () => new Date().toISOString().slice(0,10);
+const pad = n => String(n).padStart(2,'0');
+
+/* ---------------- Tabs ---------------- */
+document.getElementById('tabs').addEventListener('click', e=>{
+  const btn = e.target.closest('button'); if(!btn) return;
+  document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+btn.dataset.view).classList.add('active');
+});
+
+/* ---------------- Greeting & date ---------------- */
+function renderGreeting(){
+  const h = new Date().getHours();
+  const g = h<12 ? 'Good morning' : h<18 ? 'Good afternoon' : 'Good evening';
+  document.getElementById('greeting').innerHTML = g + '<em>.</em>';
+  document.getElementById('dateLine').textContent = new Date().toLocaleDateString(undefined,{weekday:'long', year:'numeric', month:'long', day:'numeric'});
+}
+
+/* ---------------- Verse of the day ---------------- */
+const verses = [
+  ["Trust in the Lord with all your heart, and lean not on your own understanding.","Proverbs 3:5"],
+  ["I can do all things through him who strengthens me.","Philippians 4:13"],
+  ["Be strong and courageous. Do not be afraid; do not be discouraged.","Joshua 1:9"],
+  ["The Lord is my shepherd; I shall not want.","Psalm 23:1"],
+  ["Come to me, all who labor and are heavy laden, and I will give you rest.","Matthew 11:28"],
+  ["For I know the plans I have for you, declares the Lord, plans to prosper you.","Jeremiah 29:11"],
+  ["And we know that in all things God works for the good of those who love him.","Romans 8:28"],
+  ["Cast all your anxiety on him because he cares for you.","1 Peter 5:7"],
+  ["This is the day that the Lord has made; let us rejoice and be glad in it.","Psalm 118:24"],
+  ["Wait for the Lord; be strong, and let your heart take courage.","Psalm 27:14"]
+];
+function renderVerse(){
+  const dayIndex = Math.floor(Date.now()/86400000) % verses.length;
+  const [text, ref] = verses[dayIndex];
+  document.getElementById('verseText').textContent = '"'+text+'"';
+  document.getElementById('verseRef').textContent = ref.toUpperCase();
+}
+
+/* ---------------- Notification / sound ---------------- */
+function ensureNotifyPermission(){
+  if('Notification' in window && Notification.permission === 'default'){
+    Notification.requestPermission();
+  }
+}
+function beep(){
+  try{
+    const ctx = new (window.AudioContext||window.webkitAudioContext)();
+    const o = ctx.createOscillator(); const g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.type='sine'; o.frequency.value=880;
+    g.gain.setValueAtTime(0.0001, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime+0.02);
+    o.start();
+    for(let i=0;i<3;i++){
+      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime+0.25+i*0.5);
+      g.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime+0.35+i*0.5);
+    }
+    o.stop(ctx.currentTime+2);
+  }catch(e){}
+}
+function notify(title, body){
+  if('Notification' in window && Notification.permission === 'granted'){
+    new Notification(title, {body});
+  }
+}
+
+/* ---------------- Alarms ---------------- */
+let alarms = store.get('alarms', []);
+let firedToday = store.get('firedToday', {date: todayKey(), ids: []});
+if(firedToday.date !== todayKey()){ firedToday = {date: todayKey(), ids: []}; store.set('firedToday', firedToday); }
+
+document.querySelectorAll('#alarmDays .day-chip').forEach(chip=>{
+  chip.addEventListener('click', ()=> chip.classList.toggle('on'));
+});
+
+function addAlarm(){
+  const label = document.getElementById('alarmLabel').value.trim();
+  const time = document.getElementById('alarmTime').value;
+  const type = document.getElementById('alarmType').value;
+  if(!label || !time){ alert('Add a label and a time.'); return; }
+  const days = [...document.querySelectorAll('#alarmDays .day-chip.on')].map(c=>+c.dataset.d);
+  alarms.push({id:Date.now(), label, time, type, days});
+  store.set('alarms', alarms);
+  document.getElementById('alarmLabel').value='';
+  document.getElementById('alarmTime').value='';
+  document.querySelectorAll('#alarmDays .day-chip').forEach(c=>c.classList.remove('on'));
+  ensureNotifyPermission();
+  renderAlarms(); renderTimeline();
+}
+function deleteAlarm(id){
+  alarms = alarms.filter(a=>a.id!==id);
+  store.set('alarms', alarms);
+  renderAlarms(); renderTimeline();
+}
+function renderAlarms(){
+  const el = document.getElementById('alarmList');
+  if(!alarms.length){ el.innerHTML = '<div class="empty-state">No alarms yet — add one above.</div>'; return; }
+  const dayNames=['S','M','T','W','T','F','S'];
+  el.innerHTML = alarms.sort((a,b)=>a.time.localeCompare(b.time)).map(a=>`
+    <div class="card card-row">
+      <div>
+        <div class="item-title">${a.label} <span class="pill">${a.type}</span></div>
+        <div class="item-meta">${a.time} ${a.days.length ? '· '+a.days.sort().map(d=>dayNames[d]).join(' ') : '· one-time'}</div>
+      </div>
+      <button class="icon-btn" onclick="deleteAlarm(${a.id})">✕</button>
+    </div>
+  `).join('');
+}
+
+/* Check alarms every 20s */
+setInterval(()=>{
+  if(firedToday.date !== todayKey()){ firedToday = {date: todayKey(), ids: []}; store.set('firedToday', firedToday); }
+  const now = new Date();
+  const hhmm = pad(now.getHours())+':'+pad(now.getMinutes());
+  const dow = now.getDay();
+  alarms.forEach(a=>{
+    const matchesDay = a.days.length===0 || a.days.includes(dow);
+    const key = a.id+'_'+todayKey();
+    if(a.time===hhmm && matchesDay && !firedToday.ids.includes(key)){
+      firedToday.ids.push(key); store.set('firedToday', firedToday);
+      if(a.type==='alarm') beep();
+      notify(a.type==='alarm' ? '⏰ Alarm' : '🔔 Reminder', a.label);
+    }
+  });
+}, 20000);
+
+/* ---------------- Tasks ---------------- */
+let tasks = store.get('tasks', []);
+function addTask(){
+  const title = document.getElementById('taskTitle').value.trim();
+  const subject = document.getElementById('taskSubject').value.trim();
+  const due = document.getElementById('taskDue').value;
+  const priority = document.getElementById('taskPriority').value;
+  if(!title){ alert('Give the task a title.'); return; }
+  tasks.push({id:Date.now(), title, subject, due, priority, done:false});
+  store.set('tasks', tasks);
+  document.getElementById('taskTitle').value='';
+  document.getElementById('taskSubject').value='';
+  document.getElementById('taskDue').value='';
+  renderTasks(); renderTimeline();
+}
+function toggleTask(id){
+  const t = tasks.find(t=>t.id===id); t.done = !t.done;
+  store.set('tasks', tasks); renderTasks(); renderTimeline();
+}
+function deleteTask(id){
+  tasks = tasks.filter(t=>t.id!==id);
+  store.set('tasks', tasks); renderTasks(); renderTimeline();
+}
+function renderTasks(){
+  const el = document.getElementById('taskList');
+  if(!tasks.length){ el.innerHTML = '<div class="empty-state">No tasks yet — add one above.</div>'; return; }
+  const order = {high:0, med:1, low:2};
+  el.innerHTML = [...tasks].sort((a,b)=> (a.done-b.done) || order[a.priority]-order[b.priority] || (a.due||'').localeCompare(b.due||'')).map(t=>`
+    <div class="card card-row">
+      <div style="display:flex;align-items:center;gap:14px;">
+        <div class="check ${t.done?'on':''}" onclick="toggleTask(${t.id})">${t.done?'✓':''}</div>
+        <div>
+          <div class="item-title" style="${t.done?'text-decoration:line-through;color:var(--text-muted);':''}">${t.title}</div>
+          <div class="item-meta">${t.subject || 'General'} ${t.due ? '· due '+t.due : ''}</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span class="pill ${t.priority}">${t.priority}</span>
+        <button class="icon-btn" onclick="deleteTask(${t.id})">✕</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+/* ---------------- Pomodoro timer ---------------- */
+let timerSeconds = 25*60, timerRunning=false, timerInterval=null;
+function setTimerMinutes(){
+  if(timerRunning) return;
+  timerSeconds = (+document.getElementById('timerMinutes').value || 25) * 60;
+  updateTimerDisplay();
+}
+function updateTimerDisplay(){
+  const m = Math.floor(timerSeconds/60), s = timerSeconds%60;
+  document.getElementById('timerDisplay').textContent = pad(m)+':'+pad(s);
+}
+function toggleTimer(){
+  timerRunning = !timerRunning;
+  document.getElementById('timerToggle').textContent = timerRunning ? 'Pause' : 'Start';
+  if(timerRunning){
+    timerInterval = setInterval(()=>{
+      timerSeconds--;
+      if(timerSeconds<=0){
+        clearInterval(timerInterval); timerRunning=false;
+        document.getElementById('timerToggle').textContent='Start';
+        beep(); notify('Focus session complete', 'Nice work — take a short break.');
+        markStudyToday();
+        setTimerMinutes();
+      }
+      updateTimerDisplay();
+    },1000);
+  } else {
+    clearInterval(timerInterval);
+  }
+}
+function resetTimer(){
+  clearInterval(timerInterval); timerRunning=false;
+  document.getElementById('timerToggle').textContent='Start';
+  setTimerMinutes();
+}
+function markStudyToday(){
+  let log = store.get('studyLog', {});
+  log[todayKey()] = (log[todayKey()]||0) + 1;
+  store.set('studyLog', log);
+}
+
+/* ---------------- Prayer times ---------------- */
+let prayerTimes = store.get('prayerTimes', {morning:'06:30', midday:'12:30', evening:'21:00'});
+document.getElementById('prayerMorning').value = prayerTimes.morning;
+document.getElementById('prayerMidday').value = prayerTimes.midday;
+document.getElementById('prayerEvening').value = prayerTimes.evening;
+function savePrayerTimes(){
+  prayerTimes = {
+    morning: document.getElementById('prayerMorning').value || '06:30',
+    midday: document.getElementById('prayerMidday').value || '12:30',
+    evening: document.getElementById('prayerEvening').value || '21:00',
+  };
+  store.set('prayerTimes', prayerTimes);
+  ensureNotifyPermission();
+  renderTimeline();
+}
+let firedPrayers = store.get('firedPrayers', {date: todayKey(), keys: []});
+if(firedPrayers.date !== todayKey()){ firedPrayers = {date: todayKey(), keys: []}; store.set('firedPrayers', firedPrayers); }
+setInterval(()=>{
+  if(firedPrayers.date !== todayKey()){ firedPrayers = {date: todayKey(), keys: []}; store.set('firedPrayers', firedPrayers); }
+  const now = new Date();
+  const hhmm = pad(now.getHours())+':'+pad(now.getMinutes());
+  Object.entries(prayerTimes).forEach(([name,time])=>{
+    if(time===hhmm && !firedPrayers.keys.includes(name)){
+      firedPrayers.keys.push(name); store.set('firedPrayers', firedPrayers);
+      beep(); notify('🙏 '+name[0].toUpperCase()+name.slice(1)+' prayer', 'A moment to pause and pray.');
+    }
+  });
+}, 20000);
+
+/* ---------------- Reading plan ---------------- */
+let readings = store.get('readings', []);
+function addReading(){
+  const ref = document.getElementById('readingRef').value.trim();
+  if(!ref) return;
+  readings.push({id:Date.now(), ref, done:false});
+  store.set('readings', readings);
+  document.getElementById('readingRef').value='';
+  renderReadings();
+}
+function toggleReading(id){
+  const r = readings.find(r=>r.id===id); r.done=!r.done;
+  store.set('readings', readings); renderReadings();
+}
+function deleteReading(id){
+  readings = readings.filter(r=>r.id!==id);
+  store.set('readings', readings); renderReadings();
+}
+function renderReadings(){
+  const el = document.getElementById('readingList');
+  if(!readings.length){ el.innerHTML = '<div class="empty-state">Your reading plan is empty — add a passage above.</div>'; return; }
+  el.innerHTML = readings.map(r=>`
+    <div class="card card-row">
+      <div style="display:flex;align-items:center;gap:14px;">
+        <div class="check ${r.done?'on':''}" onclick="toggleReading(${r.id})">${r.done?'✓':''}</div>
+        <div class="item-title" style="${r.done?'text-decoration:line-through;color:var(--text-muted);':''}">${r.ref}</div>
+      </div>
+      <button class="icon-btn" onclick="deleteReading(${r.id})">✕</button>
+    </div>
+  `).join('');
+}
+
+/* ---------------- Streak ---------------- */
+let streak = store.get('streak', {});
+function renderStreak(){
+  const el = document.getElementById('streakRow');
+  const days=[];
+  for(let i=6;i>=0;i--){
+    const d = new Date(); d.setDate(d.getDate()-i);
+    days.push(d.toISOString().slice(0,10));
+  }
+  el.innerHTML = days.map(d=>{
+    const label = new Date(d).toLocaleDateString(undefined,{weekday:'narrow'});
+    const on = !!streak[d];
+    const isToday = d===todayKey();
+    return `<div class="streak-day ${on?'on':''}" style="${isToday?'border-color:var(--accent-gold);':''}" onclick="${isToday? `toggleStreak('${d}')` : ''}" title="${d}">${label}</div>`;
+  }).join('');
+}
+function toggleStreak(d){
+  streak[d] = !streak[d];
+  store.set('streak', streak);
+  renderStreak();
+}
+
+/* ---------------- Today timeline ---------------- */
+function renderTimeline(){
+  const el = document.getElementById('timeline');
+  const dow = new Date().getDay();
+  let items = [];
+  alarms.forEach(a=>{
+    if(a.days.length===0 || a.days.includes(dow)){
+      items.push({time:a.time, label:a.label, kind:a.type==='alarm'?'Alarm':'Reminder', prayer:false});
+    }
+  });
+  Object.entries(prayerTimes).forEach(([name,time])=>{
+    items.push({time, label:name[0].toUpperCase()+name.slice(1)+' prayer', kind:'Devotion', prayer:true});
+  });
+  const dueToday = tasks.filter(t=>t.due===todayKey() && !t.done);
+  dueToday.forEach(t=>{
+    items.push({time:'23:59', label:t.title+' due', kind:'Study', prayer:false});
+  });
+  items.sort((a,b)=>a.time.localeCompare(b.time));
+  if(!items.length){ el.innerHTML = '<div class="t-empty">Nothing scheduled yet — add alarms, tasks, or prayer times to see your day take shape.</div>'; return; }
+  const nowHM = pad(new Date().getHours())+':'+pad(new Date().getMinutes());
+  el.innerHTML = items.map(it=>`
+    <div class="t-item ${it.prayer?'prayer':''} ${it.time<nowHM?'done':''}">
+      <div class="t-dot"></div>
+      <div class="t-time">${it.time}</div>
+      <div class="t-label">${it.label}<span class="t-kind">${it.kind}</span></div>
+    </div>
+  `).join('');
+}
+
+/* ---------------- Init ---------------- */
+renderGreeting();
+renderVerse();
+renderAlarms();
+renderTasks();
+renderReadings();
+renderStreak();
+renderTimeline();
+setTimerMinutes();
+ensureNotifyPermission();
+setInterval(renderTimeline, 60000);
+</script>
+</body>
+</html>
+      upload-assets: true # Optional: Upload to a new release
